@@ -1,0 +1,532 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Escape Noël - Compagnon</title>
+<style>
+/* Compagnon iPhone. Pas de glassmorphisme : surfaces pleines, métal, ombres nettes. */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #fbf3df; -webkit-user-select: none; user-select: none; }
+body { background: radial-gradient(ellipse at 50% 100%, rgba(255,140,40,.55) 0%, rgba(255,140,40,0) 42%), linear-gradient(180deg, #0b2a1a 0%, #134428 55%, #0a2415 100%); }
+.pines { position: absolute; left: 0; right: 0; bottom: 0; height: 120px; pointer-events: none; }
+.pine { position: absolute; bottom: 0; width: 0; height: 0; border-left: 34px solid transparent; border-right: 34px solid transparent; border-bottom: 110px solid #071c10; }
+.hearth { position: absolute; left: 50%; bottom: -10px; width: 180px; margin-left: -90px; height: 36px; background: #3a1d10; border-radius: 6px 6px 0 0; }
+.hearth:before { content: ""; position: absolute; left: 30px; right: 30px; top: 6px; height: 22px; background: linear-gradient(#ff9a2e, #c4421c); border-radius: 10px 10px 0 0; }
+
+#app { position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding-top: env(safe-area-inset-top); }
+header { padding: 14px 18px 0; text-align: center; }
+header .eyebrow { font-size: 12px; color: #9fd29a; }
+header h1 { margin: 2px 0 0; font-family: Georgia, "Times New Roman", serif; font-weight: normal; font-size: 22px; color: #f1d27a; }
+#conn { position: absolute; left: 14px; top: 16px; font-size: 11px; color: #ff9d8c; }
+#gear { position: absolute; right: 14px; top: 12px; width: 34px; height: 34px; border-radius: 17px; background: #1d3a29; border: 1px solid #5d7a62; text-align: center; line-height: 32px; font-size: 18px; color: #d9e8d4; }
+
+/* Roue Unlock! : anneau métal, chrono ovale, boutons ronds */
+#wheel { position: absolute; left: 50%; top: 50%; width: 300px; height: 300px; margin: -170px 0 0 -150px; border-radius: 50%;
+  background: radial-gradient(circle at 38% 30%, #f4f6f8 0%, #b8c0c8 30%, #7c858e 62%, #a9b1b9 80%, #5d656e 100%);
+  box-shadow: 0 10px 24px rgba(0,0,0,.55), inset 0 0 0 3px #4b535b; }
+#wheel:before { content: ""; position: absolute; left: 26px; right: 26px; top: 26px; bottom: 26px; border-radius: 50%;
+  background: radial-gradient(circle, #2a3036 0%, #15191d 100%); box-shadow: inset 0 0 0 2px #3c444c; }
+#chrono { position: absolute; left: 50%; top: 52px; width: 150px; height: 56px; margin-left: -75px; border-radius: 28px;
+  background: linear-gradient(#2d3338, #101316); border: 3px solid #d6dde3; box-shadow: 0 2px 6px rgba(0,0,0,.6);
+  font-family: "Menlo", "Courier New", monospace; font-size: 34px; line-height: 50px; text-align: center; color: #ffb36b; text-shadow: 0 0 8px rgba(255,140,40,.7); }
+#chrono.low { color: #ff5a4a; }
+#play { position: absolute; left: 50%; top: 118px; width: 64px; height: 64px; margin-left: -32px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 30%, #8ee07a, #2f8a2a 70%); border: 3px solid #d9ecd3; box-shadow: 0 4px 8px rgba(0,0,0,.5);
+  text-align: center; line-height: 58px; font-size: 22px; color: #fff; font-weight: bold; }
+#penalty { position: absolute; left: 50%; top: 196px; width: 96px; height: 54px; margin-left: -48px; border-radius: 27px;
+  background: linear-gradient(#c8423a, #7a1d17); border: 2px solid #f1b3a8; box-shadow: 0 3px 6px rgba(0,0,0,.5);
+  text-align: center; line-height: 50px; font-size: 14px; font-weight: bold; color: #fff; }
+#penCount { position: absolute; left: 50%; top: 254px; width: 120px; margin-left: -60px; text-align: center; font-size: 12px; color: #cfd8dc; }
+.rb { position: absolute; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%; text-align: center;
+  background: radial-gradient(circle at 40% 30%, #f7f9fb, #aab3bb 70%, #6b737c); border: 2px solid #3c444c; box-shadow: 0 4px 8px rgba(0,0,0,.5);
+  font-size: 12px; font-weight: bold; color: #1d2328; cursor: pointer; }
+.rb .ico { display: block; font-size: 20px; line-height: 30px; padding-top: 6px; }
+.rb span.lbl { display: block; line-height: 14px; }
+.rb:active { transform: scale(.94); }
+
+/* Feuilles */
+.sheet { position: fixed; left: 0; right: 0; top: 0; bottom: 0; background: rgba(0,0,0,.55); display: none; z-index: 50; }
+.sheet.show { display: block; }
+.card { position: absolute; left: 12px; right: 12px; bottom: 12px; max-height: 78%; overflow: auto; -webkit-overflow-scrolling: touch; background: #f3ead2; color: #1d2328; border-radius: 16px; padding: 18px; }
+.card h2 { margin: 0 0 6px; font-family: Georgia, serif; font-weight: normal; font-size: 21px; color: #14532f; }
+.card p { margin: 6px 0 10px; font-size: 15px; line-height: 1.4; }
+.card input[type=tel], .card input[type=text] { width: 100%; height: 46px; font-size: 20px; border-radius: 10px; border: 2px solid #b9a679; padding: 0 12px; background: #fffdf6; color: #1d2328; }
+.card .btns { margin-top: 12px; text-align: right; }
+.pbtn { display: inline-block; height: 44px; line-height: 44px; padding: 0 18px; border-radius: 22px; background: #d7cfb5; color: #1d2328; font-size: 16px; margin-left: 6px; }
+.pbtn.go { background: #2f8a2a; color: #fff; }
+.pbtn.cancel { background: transparent; color: #5a5f63; }
+.result { font-size: 16px; margin-top: 8px; min-height: 20px; }
+.result.ok { color: #14532f; font-weight: bold; }
+.result.bad { color: #a0281c; font-weight: bold; }
+.row2 { display: flex; }
+.row2 > * { flex: 1; margin-right: 8px; }
+.row2 > *:last-child { margin-right: 0; }
+.mach { margin: 10px 0; }
+.mach label { display: block; font-size: 14px; margin-bottom: 4px; }
+.mach input[type=range] { width: 100%; }
+.lever, .sw, .sym, .key, .fuse { display: inline-block; height: 44px; line-height: 44px; min-width: 56px; padding: 0 10px; margin: 4px 4px 4px 0; border-radius: 10px; border: 2px solid #6b5b3d; background: #e6dcc0; font-size: 15px; text-align: center; }
+.sw.on, .lever.on { background: #2f8a2a; color: #fff; }
+.fuse[data-c="Vert"] { background: #3fa34d; color: #fff; }
+.fuse[data-c="Rouge"] { background: #c0392b; color: #fff; }
+.fuse[data-c="Bleu"] { background: #2e86de; color: #fff; }
+.fuse[data-c="Jaune"] { background: #f1c40f; color: #222; }
+.ok-hint { font-size: 13px; color: #555; }
+#toast { position: absolute; left: 50%; bottom: 40px; transform: translateX(-50%); background: rgba(0,0,0,.8); color: #fff; padding: 10px 16px; border-radius: 12px; font-size: 14px; display: none; z-index: 80; white-space: nowrap; }
+#toast.show { display: block; }
+</style>
+</head>
+<body>
+<div class="pines">
+  <div class="pine" style="left:-10px;"></div>
+  <div class="pine" style="left:40px;border-bottom-width:150px;"></div>
+  <div class="pine" style="right:30px;"></div>
+  <div class="pine" style="right:-8px;border-bottom-width:90px;"></div>
+  <div class="hearth"></div>
+</div>
+
+<div id="app">
+  <header>
+    <div class="eyebrow">Acte <span id="act">1</span> / 5</div>
+    <h1 id="actTitle">L'Atelier du Père Noël saccagé</h1>
+  </header>
+  <div id="conn"></div>
+  <div id="gear" title="Réglages">&#9881;</div>
+
+  <div id="wheel">
+    <div id="chrono">60:00</div>
+    <div id="play">&#9654;</div>
+    <div id="penalty">PÉNALITÉ</div>
+    <div id="penCount">Pénalités : 0</div>
+    <div class="rb" data-action="hint" style="left:44px;top:44px;"><span class="ico">?</span><span class="lbl">Indice</span></div>
+    <div class="rb" data-action="code" style="left:256px;top:44px;"><span class="ico">#</span><span class="lbl">Code</span></div>
+    <div class="rb" data-action="combine" style="left:24px;top:150px;"><span class="ico">&#128269;</span><span class="lbl">Combiner</span></div>
+    <div class="rb" data-action="machine" style="left:276px;top:150px;"><span class="ico">&#9881;</span><span class="lbl">Machine</span></div>
+    <div class="rb" data-action="sound" style="left:150px;top:264px;"><span class="ico">&#9835;</span><span class="lbl">Son</span></div>
+  </div>
+</div>
+
+<!-- Numéro de carte (Indice / Machine / Code) -->
+<div class="sheet" id="sheetCard">
+  <div class="card">
+    <h2 id="scTitle">Indice</h2>
+    <p>Quel est le numéro de la carte ?</p>
+    <input id="scInput" type="tel" inputmode="numeric" placeholder="Numéro ou lettre" maxlength="3">
+    <div class="result" id="scResult"></div>
+    <div class="btns"><span class="pbtn cancel" data-close>Annuler</span><span class="pbtn go" id="scOk">Envoyer</span></div>
+  </div>
+</div>
+
+<!-- Combiner : bleu + rouge -->
+<div class="sheet" id="sheetCombine">
+  <div class="card">
+    <h2>Combiner</h2>
+    <p>Numéro de la carte bleue et de la carte rouge. Une addition fausse coûte 5 minutes.</p>
+    <div class="row2">
+      <input id="cbA" type="tel" inputmode="numeric" placeholder="Bleue" maxlength="3">
+      <input id="cbB" type="tel" inputmode="numeric" placeholder="Rouge" maxlength="3">
+    </div>
+    <div class="result" id="cbResult"></div>
+    <div class="btns"><span class="pbtn cancel" data-close>Annuler</span><span class="pbtn go" id="cbOk">Combiner</span></div>
+  </div>
+</div>
+
+<!-- Saisie d'un code -->
+<div class="sheet" id="sheetCode">
+  <div class="card">
+    <h2>Code</h2>
+    <p>Saisissez le code, sans espaces.</p>
+    <input id="codeInput" type="tel" inputmode="numeric" maxlength="8" placeholder="Code">
+    <div class="result" id="codeResult"></div>
+    <div class="btns"><span class="pbtn cancel" data-close>Annuler</span><span class="pbtn go" id="codeOk">Valider</span></div>
+  </div>
+</div>
+
+<!-- Machines -->
+<div class="sheet" id="sheetMachine">
+  <div class="card">
+    <h2 id="mTitle">Machine</h2>
+    <div id="mBody"></div>
+    <div class="result" id="mResult"></div>
+    <div class="btns"><span class="pbtn cancel" data-close>Fermer</span></div>
+  </div>
+</div>
+
+<!-- Réglages serveur -->
+<div class="sheet" id="sheetSettings">
+  <div class="card">
+    <h2>Réglages</h2>
+    <p>Adresse du serveur sur le Wi-Fi (IP de votre Mac, port inclus).</p>
+    <input id="srvInput" type="text" autocapitalize="off" autocorrect="off" placeholder="192.168.1.20:8000">
+    <div class="result" id="srvResult"></div>
+    <div class="btns"><span class="pbtn cancel" data-close>Fermer</span><span class="pbtn go" id="srvOk">Enregistrer</span></div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+(function () {
+  "use strict";
+  var ACTS = [null, "L'Atelier du Père Noël saccagé", "Le Crash dans la Forêt Enneigée",
+    "Le Village de Chouville", "La Falaise Glacée", "La Caverne du Grinch", "Victoire"];
+
+  // Machines. m2, m3 et m4 suivent le cahier des charges.
+  // m1, m5, m6, m7 et m8 : solutions PROPOSÉES, à valider avant la partie.
+  var MACHINE_BY_CARD = { "35": "m2", "60": "m3", "88": "m8" };
+  var MACHINE_PUZZLE = { m1: "p4", m2: "p11", m3: "p12", m5: "p20", m6: "p26", m7: "p27", m8: "p28" };
+  var MACHINE_NAMES = { m1: "Chaîne d'emballage", m2: "Détecteur de mauvaise humeur", m3: "Boîtier de fusibles",
+    m4: "Boussole polaire", m5: "Station météo", m6: "Cadenas de la hotte", m7: "Cage de glace", m8: "Mini-piano glacé" };
+  var M2_TARGET = { vent: 40, altitude: 80, humeur: 100 };          // donné
+  var M3_ORDER = ["Vert", "Rouge", "Bleu", "Jaune"];                 // donné
+  var M1_SOLUTION = [1, 0, 1, 1];                                    // proposé
+  var M5_TARGET = 87.6;                                              // proposé
+  var M6_SOLUTION = ["Étoile", "Sapin", "Cloche", "Canne à sucre"];  // proposé
+  var M6_SYMBOLS = ["Sapin", "Cloche", "Étoile", "Canne à sucre"];
+  var M7_SOLUTION = [1, 1, 0, 1, 0];                                 // proposé
+  var M8_MELODY = ["do", "mi", "sol", "do2", "sol", "mi", "do", "sol"]; // proposé
+  var NOTE_HZ = { "do": 261.63, "mi": 329.63, "sol": 392.0, "do2": 523.25 };
+
+  var $ = function (id) { return document.getElementById(id); };
+  var S = null, localAt = 0, pendingCard = null, mode = null, curMachine = null, seqM3 = [], seqM8 = [];
+  var base = localStorage.getItem("escapeServer") || (location.host ? location.host : "192.168.1.20:8000");
+
+  function req(method, path, body, cb) {
+    var x = new XMLHttpRequest();
+    x.open(method, "http://" + base + path, true);
+    x.timeout = 4000;
+    if (body) x.setRequestHeader("Content-Type", "application/json");
+    x.onload = function () {
+      var data = null;
+      try { data = JSON.parse(x.responseText); } catch (e) {}
+      if (cb) cb(x.status < 300, data);
+    };
+    x.onerror = x.ontimeout = function () { if (cb) cb(false, null); };
+    x.send(body ? JSON.stringify(body) : null);
+  }
+
+  function action(body, cb) {
+    req("POST", "/api/action", body, function (good, data) {
+      if (good && data && data.state) apply(data.state);
+      if (cb) cb(good, data);
+    });
+  }
+
+  function poll() {
+    req("GET", "/api/state", null, function (good, data) {
+      $("conn").textContent = good ? "" : "Hors ligne";
+      if (good && data) apply(data);
+    });
+  }
+
+  function apply(s) {
+    S = s; localAt = Date.now();
+    $("act").textContent = Math.min(s.act, 5);
+    $("actTitle").textContent = ACTS[s.act] || "";
+    $("penCount").textContent = "Pénalités : " + s.penalties;
+    $("play").innerHTML = s.running ? "&#10074;&#10074;" : "&#9654;";
+    $("play").style.fontSize = s.running ? "18px" : "22px";
+  }
+
+  function tick() {
+    if (!S) return;
+    var rem = S.remaining;
+    if (S.running) rem -= (Date.now() - localAt) / 1000;
+    rem = Math.max(0, Math.ceil(rem));
+    var m = Math.floor(rem / 60), r = rem % 60;
+    $("chrono").textContent = (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+    $("chrono").className = rem < 300 ? "low" : "";
+  }
+
+  function toast(t) {
+    var el = $("toast");
+    el.textContent = t; el.className = "show";
+    clearTimeout(toast.t);
+    toast.t = setTimeout(function () { el.className = ""; }, 2000);
+  }
+
+  function show(id) { $(id).className = "sheet show"; }
+  function hide(id) { $(id).className = "sheet"; }
+  function setRes(id, text, good) { $(id).textContent = text; $(id).className = "result " + (good ? "ok" : "bad"); }
+
+  function solvePuzzle(pid) {
+    if (pid && !(S && S.solved.indexOf(pid) >= 0)) action({ type: "solve", id: pid });
+  }
+
+  // ---------- Roue ----------
+  $("play").addEventListener("click", function () { action({ type: S && S.running ? "pause" : "start" }); });
+  $("penalty").addEventListener("click", function () {
+    if (confirm("Ajouter une pénalité de 5 minutes ?")) action({ type: "penalty" });
+  });
+
+  document.querySelectorAll(".rb").forEach(function (b) {
+    b.addEventListener("click", function () {
+      var a = b.getAttribute("data-action");
+      if (a === "hint") openCard("hint");
+      else if (a === "machine") openCard("machine");
+      else if (a === "code") openCard("code");
+      else if (a === "combine") { $("cbA").value = ""; $("cbB").value = ""; $("cbResult").textContent = ""; show("sheetCombine"); }
+      else if (a === "sound") toast("Le son se règle sur la table iPad");
+    });
+  });
+
+  function openCard(kind) {
+    mode = kind;
+    $("scTitle").textContent = kind === "hint" ? "Indice" : kind === "machine" ? "Machine" : "Code";
+    $("scInput").value = ""; $("scResult").textContent = ""; $("scResult").className = "result";
+    show("sheetCard");
+  }
+
+  $("scOk").addEventListener("click", function () {
+    var card = $("scInput").value.replace(/\s/g, "").toUpperCase();
+    if (!card) { setRes("scResult", "Indiquez un numéro.", false); return; }
+    if (mode === "code") {
+      pendingCard = card;
+      hide("sheetCard");
+      $("codeInput").value = ""; $("codeResult").textContent = ""; $("codeResult").className = "result";
+      show("sheetCode");
+      return;
+    }
+    if (mode === "machine") {
+      hide("sheetCard");
+      openMachine(MACHINE_BY_CARD[card] || null, card);
+      return;
+    }
+    action({ type: "request", kind: mode, card: card }, function (good) {
+      setRes("scResult", good ? "Envoyé à la table." : "Échec de l'envoi.", good);
+      if (good) setTimeout(function () { hide("sheetCard"); }, 700);
+    });
+  });
+
+  // ---------- Combiner ----------
+  $("cbOk").addEventListener("click", function () {
+    var a = $("cbA").value.replace(/\s/g, ""), b = $("cbB").value.replace(/\s/g, "");
+    if (!a || !b) { setRes("cbResult", "Indiquez les deux numéros.", false); return; }
+    action({ type: "combine", a: a, b: b }, function (good, data) {
+      if (data && data.ok) {
+        setRes("cbResult", "Carte " + data.result + " révélée sur la table.", true);
+        setTimeout(function () { hide("sheetCombine"); }, 900);
+      } else {
+        setRes("cbResult", "Addition fausse : pénalité de 5 minutes.", false);
+      }
+    });
+  });
+
+  // ---------- Code ----------
+  $("codeOk").addEventListener("click", function () {
+    var v = $("codeInput").value.replace(/\s/g, "");
+    if (!v) return;
+    action({ type: "code", card: pendingCard, value: v }, function (good, data) {
+      var accepted = data && data.ok;
+      setRes("codeResult", accepted ? "Code validé !" : "Ce code ne fonctionne pas : pénalité de 5 minutes.", accepted);
+      if (accepted) setTimeout(function () { hide("sheetCode"); }, 900);
+    });
+  });
+
+  // ---------- Machines ----------
+  function openMachine(id, card) {
+    if (!id) {
+      var h = "<p>Carte " + card + " : choisissez la machine.</p>";
+      Object.keys(MACHINE_NAMES).forEach(function (k) {
+        h += '<span class="pbtn" data-pick="' + k + '" style="margin:4px 4px 4px 0;display:inline-block">' + MACHINE_NAMES[k] + "</span>";
+      });
+      $("mTitle").textContent = "Machine";
+      $("mBody").innerHTML = h;
+      bindPick();
+    } else {
+      renderMachine(id);
+    }
+    $("mResult").textContent = "";
+    show("sheetMachine");
+  }
+
+  function bindPick() {
+    document.querySelectorAll("[data-pick]").forEach(function (el) {
+      el.addEventListener("click", function () { renderMachine(el.getAttribute("data-pick")); });
+    });
+  }
+
+  function renderMachine(id) {
+    curMachine = id;
+    seqM3 = []; seqM8 = [];
+    $("mTitle").textContent = MACHINE_NAMES[id] || "Machine";
+    var h = "", i;
+    if (id === "m1") {
+      h += '<p class="ok-hint">Remettez chaque levier dans le bon sens.</p>';
+      for (i = 0; i < 4; i++) h += '<span class="lever" data-i="' + i + '">Levier ' + (i + 1) + " : bas</span>";
+      h += '<div class="btns"><span class="pbtn go" data-check="m1">Vérifier</span></div>';
+    } else if (id === "m2") {
+      ["vent", "altitude", "humeur"].forEach(function (k) {
+        h += '<div class="mach"><label>' + k.charAt(0).toUpperCase() + k.slice(1) + " : <b id=\"v_" + k + '">50</b></label><input type="range" min="0" max="100" value="50" data-k="' + k + '"></div>';
+      });
+      h += '<div class="btns"><span class="pbtn go" data-check="m2">Vérifier</span></div>';
+    } else if (id === "m3") {
+      h += '<p class="ok-hint">Appuyez sur les fusibles dans l\'ordre.</p>';
+      M3_ORDER.forEach(function (c) { h += '<span class="fuse" data-c="' + c + '">' + c + "</span>"; });
+      h += '<div class="btns"><span class="pbtn" data-check="m3reset">Recommencer</span></div><p id="m3seq" class="ok-hint"></p>';
+    } else if (id === "m4") {
+      h += '<p class="ok-hint">Saisissez le code affiché par la boussole.</p>';
+      h += '<input id="m4in" type="tel" inputmode="numeric" maxlength="4" placeholder="Code">';
+      h += '<div class="btns"><span class="pbtn go" data-check="m4">Valider</span></div>';
+    } else if (id === "m5") {
+      h += '<p class="ok-hint">Calibrez la fréquence radio.</p>';
+      h += '<div class="mach"><label>Fréquence : <b id="v_f">90.0</b> MHz</label><input type="range" min="80" max="100" step="0.1" value="90" data-k="f"></div>';
+      h += '<div class="btns"><span class="pbtn go" data-check="m5">Vérifier</span></div>';
+    } else if (id === "m6") {
+      h += '<p class="ok-hint">Touchez un symbole pour le faire défiler.</p>';
+      for (i = 0; i < 4; i++) h += '<span class="sym" data-i="' + i + '">' + M6_SYMBOLS[0] + "</span>";
+      h += '<div class="btns"><span class="pbtn go" data-check="m6">Ouvrir</span></div>';
+    } else if (id === "m7") {
+      h += '<p class="ok-hint">Cinq interrupteurs thermiques.</p>';
+      for (i = 0; i < 5; i++) h += '<span class="sw" data-i="' + i + '">Off</span>';
+      h += '<div class="btns"><span class="pbtn go" data-check="m7">Vérifier</span></div>';
+    } else if (id === "m8") {
+      h += '<p class="ok-hint">Jouez la mélodie sur le piano glacé.</p>';
+      ["do", "mi", "sol", "do2"].forEach(function (n) { h += '<span class="key" data-n="' + n + '">' + n + "</span>"; });
+      h += '<p id="m8seq" class="ok-hint"></p><div class="btns"><span class="pbtn" data-check="m8reset">Recommencer</span></div>';
+    }
+    $("mBody").innerHTML = h;
+    bindMachine();
+  }
+
+  function beep(hz) {
+    if (window.__AC === undefined) {
+      var AC = window.AudioContext || window.webkitAudioContext;
+      window.__AC = AC ? new AC() : null;
+    }
+    var c = window.__AC; if (!c) return;
+    var o = c.createOscillator(), g = c.createGain();
+    o.frequency.value = hz; g.gain.value = 0.2;
+    o.connect(g); g.connect(c.destination);
+    o.start(); o.stop(c.currentTime + 0.4);
+  }
+
+  function bindMachine() {
+    var body = $("mBody");
+    body.querySelectorAll(".lever").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var on = !el.classList.contains("on");
+        el.classList.toggle("on", on);
+        el.textContent = "Levier " + (+el.getAttribute("data-i") + 1) + " : " + (on ? "haut" : "bas");
+      });
+    });
+    body.querySelectorAll(".sw").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var on = !el.classList.contains("on");
+        el.classList.toggle("on", on);
+        el.textContent = on ? "On" : "Off";
+      });
+    });
+    body.querySelectorAll(".sym").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var i = +el.getAttribute("data-i");
+        var cur = M6_SYMBOLS.indexOf(el.textContent);
+        el.textContent = M6_SYMBOLS[(cur + 1) % M6_SYMBOLS.length];
+      });
+    });
+    body.querySelectorAll("input[type=range]").forEach(function (el) {
+      el.addEventListener("input", function () {
+        var k = el.getAttribute("data-k");
+        var t = document.getElementById("v_" + k);
+        if (t) t.textContent = el.value;
+        if (k === "f") document.getElementById("v_f").textContent = (+el.value).toFixed(1);
+      });
+    });
+    body.querySelectorAll(".fuse").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var c = el.getAttribute("data-c");
+        seqM3.push(c);
+        $("m3seq").textContent = seqM3.join(" \u2192 ");
+        if (seqM3.length === M3_ORDER.length) {
+          if (seqM3.join() === M3_ORDER.join()) {
+            setRes("mResult", "Boîtier validé.", true);
+            solvePuzzle(MACHINE_PUZZLE.m3);
+          } else { setRes("mResult", "Mauvais ordre : on recommence.", false); seqM3 = []; $("m3seq").textContent = ""; }
+        }
+      });
+    });
+    body.querySelectorAll(".key").forEach(function (el) {
+      el.addEventListener("click", function () {
+        var n = el.getAttribute("data-n");
+        beep(NOTE_HZ[n]);
+        seqM8.push(n);
+        $("m8seq").textContent = seqM8.join(" ");
+        if (seqM8.length === M8_MELODY.length) {
+          if (seqM8.join() === M8_MELODY.join()) { setRes("mResult", "La cage fond !", true); solvePuzzle(MACHINE_PUZZLE.m8); }
+          else { setRes("mResult", "Fausse note : on recommence.", false); seqM8 = []; $("m8seq").textContent = ""; }
+        }
+      });
+    });
+    body.querySelectorAll("[data-check]").forEach(function (el) {
+      el.addEventListener("click", function () { check(el.getAttribute("data-check")); });
+    });
+  }
+
+  function check(code) {
+    var body = $("mBody"), ok = false, rv;
+    if (code === "m1") {
+      var st = [];
+      body.querySelectorAll(".lever").forEach(function (el) { st.push(el.classList.contains("on") ? 1 : 0); });
+      ok = st.join() === M1_SOLUTION.join();
+    } else if (code === "m2") {
+      ok = true;
+      ["vent", "altitude", "humeur"].forEach(function (k) {
+        rv = +body.querySelector('input[data-k="' + k + '"]').value;
+        if (Math.abs(rv - M2_TARGET[k]) > 2) ok = false;
+      });
+    } else if (code === "m3reset") {
+      seqM3 = []; $("m3seq").textContent = ""; return;
+    } else if (code === "m4") {
+      var v = $("m4in").value.replace(/\s/g, "");
+      action({ type: "code", card: "", value: v }, function (good, data) {
+        setRes("mResult", data && data.ok ? "Boussole calibrée." : "Ce code ne fonctionne pas.", !!(data && data.ok));
+        if (data && data.ok) solvePuzzle(MACHINE_PUZZLE.m4);
+      });
+      return;
+    } else if (code === "m5") {
+      rv = +body.querySelector('input[data-k="f"]').value;
+      ok = Math.abs(rv - M5_TARGET) <= 0.2;
+    } else if (code === "m6") {
+      var syms = []; body.querySelectorAll(".sym").forEach(function (el) { syms.push(el.textContent); });
+      ok = syms.join() === M6_SOLUTION.join();
+    } else if (code === "m7") {
+      var sw = []; body.querySelectorAll(".sw").forEach(function (el) { sw.push(el.classList.contains("on") ? 1 : 0); });
+      ok = sw.join() === M7_SOLUTION.join();
+    } else if (code === "m8reset") {
+      seqM8 = []; $("m8seq").textContent = ""; return;
+    }
+    if (ok) {
+      setRes("mResult", "Machine réussie.", true);
+      solvePuzzle(MACHINE_PUZZLE[curMachine]);
+    } else {
+      setRes("mResult", "Pas encore : vérifiez le réglage.", false);
+    }
+  }
+
+  // ---------- Réglages ----------
+  $("gear").addEventListener("click", function () { $("srvInput").value = base; $("srvResult").textContent = ""; show("sheetSettings"); });
+  $("srvOk").addEventListener("click", function () {
+    var v = $("srvInput").value.replace(/^https?:\/\//, "").replace(/\/+$/, "").trim();
+    if (!v) return;
+    localStorage.setItem("escapeServer", v);
+    base = v;
+    setRes("srvResult", "Enregistré.", true);
+    poll();
+    setTimeout(function () { hide("sheetSettings"); }, 600);
+  });
+
+  document.querySelectorAll("[data-close]").forEach(function (el) {
+    el.addEventListener("click", function () {
+      ["sheetCard", "sheetCombine", "sheetCode", "sheetMachine", "sheetSettings"].forEach(hide);
+    });
+  });
+
+  setInterval(tick, 250);
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>
