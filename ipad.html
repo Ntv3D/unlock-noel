@@ -1,0 +1,746 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<title>Escape Noël - Table de jeu</title>
+<style>
+/* Compatible Safari iOS 12 : pas de gap en flexbox, pas de ES modules, préfixes -webkit- */
+* { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: #06160e; font-family: -apple-system, "Helvetica Neue", Arial, sans-serif; color: #f4ecd8; -webkit-user-select: none; user-select: none; }
+#table {
+  position: fixed; left: 0; top: 0; right: 0; bottom: 0;
+  background:
+    radial-gradient(ellipse at 50% 40%, rgba(60,120,80,.25) 0%, rgba(6,22,14,0) 60%),
+    radial-gradient(circle at 20% 80%, rgba(180,40,40,.12) 0%, rgba(0,0,0,0) 40%),
+    linear-gradient(180deg, #123524 0%, #0a2016 60%, #061a10 100%);
+}
+#snow { position: absolute; left: 0; top: 0; right: 0; bottom: 0; pointer-events: none; opacity: .35;
+  background-image: radial-gradient(circle, #fff 1px, transparent 1.5px), radial-gradient(circle, #fff 1px, transparent 1.5px);
+  background-size: 73px 97px, 131px 53px; background-position: 0 0, 40px 30px; }
+
+/* HUD */
+#hud { position: absolute; left: 16px; right: 16px; top: 14px; height: 54px; }
+#actName { position: absolute; left: 0; top: 2px; font-family: Georgia, "Times New Roman", serif; font-size: 22px; color: #f1d27a; }
+#actNum { display: block; font-family: -apple-system, Arial, sans-serif; font-size: 11px; color: #9fc7a8; letter-spacing: .5px; }
+#clock { position: absolute; left: 50%; top: 0; transform: translateX(-50%); width: 168px; height: 46px; border-radius: 23px;
+  background: linear-gradient(#2b2f33, #121417); border: 2px solid #8a939b; font-family: "Menlo", "Courier New", monospace;
+  font-size: 30px; line-height: 42px; text-align: center; color: #ffb36b; text-shadow: 0 0 8px rgba(255,140,40,.6); }
+#clock.low { color: #ff5a4a; }
+#pen { position: absolute; right: 0; top: 4px; font-size: 14px; color: #ffb3a8; text-align: right; }
+#btns { position: absolute; left: 0; right: 0; bottom: 14px; height: 46px; text-align: center; }
+.btn { display: inline-block; margin: 0 5px; height: 40px; padding: 0 16px; border-radius: 20px; border: 1px solid #5a7a64;
+  background: #173425; color: #f4ecd8; font-size: 15px; line-height: 38px; cursor: pointer; }
+.btn.go { background: #3f9a3a; border-color: #8fd47f; font-weight: bold; }
+.btn.red { background: #7a2420; border-color: #d46a5e; }
+.btn.on { background: #5e3a1c; border-color: #e0a04c; }
+
+/* Stacks */
+.stack { position: absolute; top: 45%; width: 116px; height: 166px; margin: -83px 0 0 -58px; cursor: pointer; }
+.stack .layer { position: absolute; left: 0; top: 0; width: 110px; height: 160px; border-radius: 10px;
+  background: linear-gradient(160deg, #1d5a36, #0d3320); border: 1px solid #0a2415; }
+.stack .layer.l1 { transform: translate(-2px, -2px); }
+.stack .layer.l2 { transform: translate(-4px, -4px); }
+.stack .layer.l3 { transform: translate(-6px, -6px); }
+.stack .label { position: absolute; left: 0; right: 0; bottom: -28px; text-align: center; font-size: 13px; color: #cfe6d2; }
+.stack .top { position: absolute; left: 0; top: 0; width: 110px; height: 160px; }
+.stack.hidden { opacity: 0; pointer-events: none; }
+.stack { transition: transform .7s cubic-bezier(.3,.7,.2,1), opacity .5s; }
+
+/* Fan */
+.fanRoot { position: absolute; left: 0; top: 0; width: 0; height: 0; }
+.fanRoot .card { position: absolute; left: -55px; top: -80px; width: 110px; height: 160px; transform-origin: 50% 50%;
+  transition: transform .75s cubic-bezier(.3,.7,.2,1); -webkit-transform-style: preserve-3d; }
+.card .inner { position: absolute; left: 0; top: 0; width: 110px; height: 160px; -webkit-transform-style: preserve-3d; transform-style: preserve-3d;
+  transition: transform .6s cubic-bezier(.3,.7,.2,1); -webkit-transform: rotateY(0deg); transform: rotateY(0deg); }
+.card.up .inner { -webkit-transform: translateY(-16px) rotateY(180deg); transform: translateY(-16px) rotateY(180deg); }
+.card.up { z-index: 999 !important; }
+.face { position: absolute; left: 0; top: 0; width: 110px; height: 160px; border-radius: 10px; overflow: hidden;
+  -webkit-backface-visibility: hidden; backface-visibility: hidden; box-shadow: 0 6px 12px rgba(0,0,0,.45); }
+.face.back { background: radial-gradient(circle at 50% 40%, #2c7a4a 0%, #14532f 55%, #0b3a20 100%); border: 2px solid #5fb236; }
+.face.back:before { content: ""; position: absolute; left: 0; right: 0; top: 0; bottom: 0;
+  background: repeating-linear-gradient(135deg, rgba(255,255,255,.04) 0 6px, transparent 6px 12px); }
+.snowball { position: absolute; left: 50%; top: 50%; width: 62px; height: 62px; margin: -31px 0 0 -31px; border-radius: 50%;
+  background: radial-gradient(circle at 35% 30%, #ffffff 0%, #dfeaf2 55%, #b7cad8 100%);
+  box-shadow: inset -4px -6px 10px rgba(80,110,140,.4), 0 0 0 3px #5fb236; text-align: center; line-height: 62px;
+  font-family: Georgia, serif; font-size: 26px; color: #14532f; font-weight: bold; }
+.face.front { -webkit-transform: rotateY(180deg); transform: rotateY(180deg); background: #efe2c2; border: 2px solid #2a2a2a; }
+.front .scene { position: absolute; left: 0; top: 0; right: 0; bottom: 0; }
+.front .pastille { position: absolute; left: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%;
+  background: radial-gradient(circle at 40% 35%, #ffffff, #cfe5f2); border: 2px solid #1b3c52; font-family: Georgia, serif;
+  font-size: 15px; line-height: 26px; text-align: center; color: #10283a; font-weight: bold; z-index: 3; }
+.front .notch { position: absolute; top: 60px; width: 14px; height: 22px; border-radius: 11px; z-index: 2; }
+.front .notch.left { left: -7px; }
+.front .notch.right { right: -7px; }
+.notch.blue { background: #2e86de; border: 2px solid #1b4f8a; }
+.notch.red { background: #c0392b; border: 2px solid #7a1d14; }
+.front .hidden-num { position: absolute; font-size: 9px; color: rgba(30,40,30,.28); z-index: 1; }
+.front .strike { position: absolute; right: 6px; top: 6px; width: 30px; height: 30px; border-radius: 50%; z-index: 4;
+  border: 2px solid #7a1d14; background: rgba(255,255,255,.35); }
+.front .strike:after { content: ""; position: absolute; left: 2px; right: 2px; top: 12px; height: 2px; background: #7a1d14;
+  -webkit-transform: rotate(-35deg); transform: rotate(-35deg); }
+.front .caption { position: absolute; left: 0; right: 0; bottom: 6px; text-align: center; font-family: Georgia, serif;
+  font-size: 11px; color: #2a1d10; z-index: 3; }
+.front .big { position: absolute; left: 0; right: 0; top: 52px; text-align: center; font-family: Georgia, serif; font-size: 58px;
+  line-height: 60px; font-weight: bold; color: #1c2a1f; z-index: 2; }
+
+/* Scenes per act (decor BD) */
+.act1 .front .scene { background: linear-gradient(180deg, #f7e4bd 0%, #e7c48a 100%); }
+.act2 .front .scene { background: linear-gradient(180deg, #cfe3f1 0%, #eef6fb 60%, #dbe9d6 100%); }
+.act3 .front .scene { background: linear-gradient(180deg, #f2d3a2 0%, #e2b07a 100%); }
+.act4 .front .scene { background: linear-gradient(180deg, #bcdcf2 0%, #f3fbff 70%, #d8ecf8 100%); }
+.act5 .front .scene { background: linear-gradient(180deg, #5b6e86 0%, #2f3e52 100%); }
+.act6 .front .scene { background: linear-gradient(180deg, #ffd978 0%, #f3a54a 100%); }
+.scene .tree { position: absolute; left: 70px; bottom: 30px; width: 0; height: 0; border-left: 24px solid transparent;
+  border-right: 24px solid transparent; border-bottom: 58px solid #1f5e36; }
+.scene .tree:after { content: ""; position: absolute; left: -20px; top: 40px; width: 0; height: 0; border-left: 20px solid transparent;
+  border-right: 20px solid transparent; border-bottom: 46px solid #184c2b; }
+.scene .ground { position: absolute; left: -10px; right: -10px; bottom: -10px; height: 60px; background: #e9f2f6; border-radius: 40% 40% 0 0; }
+.scene .grinch { position: absolute; left: 10px; bottom: 24px; width: 36px; height: 52px; border-radius: 18px 18px 10px 10px; background: #5fb236; }
+.scene .grinch:before { content: ""; position: absolute; left: 8px; top: -18px; width: 20px; height: 20px; border-radius: 50%; background: #6cc443; }
+.scene .lantern { position: absolute; right: 14px; top: 30px; width: 16px; height: 22px; border-radius: 6px; background: #ffb338; box-shadow: 0 0 12px #ffb338; }
+.scene .pine { position: absolute; left: 12px; bottom: 26px; width: 0; height: 0; border-left: 14px solid transparent; border-right: 14px solid transparent; border-bottom: 40px solid #2b6b3f; }
+.scene .star { position: absolute; width: 4px; height: 4px; border-radius: 50%; background: #fff; box-shadow: 0 0 6px #fff; }
+.scene .moon { position: absolute; right: 10px; top: 10px; width: 16px; height: 16px; border-radius: 50%; background: #fdfbe8; }
+
+/* Ambience d'acte: fond de table */
+#act-banner { position: absolute; left: 0; right: 0; top: 80px; text-align: center; font-family: Georgia, serif; font-size: 30px;
+  color: rgba(241,210,122,.13); pointer-events: none; }
+
+/* Fan anchor bottom */
+.stackLabel { position: absolute; font-size: 13px; color: #cfe6d2; }
+
+/* Overlays */
+.overlay { position: fixed; left: 0; top: 0; right: 0; bottom: 0; background: rgba(0,0,0,.6); display: none; z-index: 2000; }
+.overlay.show { display: block; }
+.panel { position: absolute; left: 50%; top: 50%; width: 520px; max-width: 90%; margin-left: -260px; background: #173425;
+  border: 2px solid #5fb236; border-radius: 14px; padding: 22px; box-shadow: 0 16px 40px rgba(0,0,0,.6); }
+.panel h2 { margin: 0 0 10px; font-family: Georgia, serif; font-weight: normal; color: #f1d27a; font-size: 24px; }
+.panel p { line-height: 1.45; margin: 8px 0; font-size: 16px; }
+.panel .row { margin-top: 14px; text-align: right; }
+#drawer { position: fixed; left: 0; right: 0; bottom: 0; height: 62%; background: #0d2418; border-top: 2px solid #5fb236; border-radius: 16px 16px 0 0;
+  transform: translateY(100%); transition: transform .4s cubic-bezier(.3,.7,.2,1); z-index: 1500; padding: 16px 18px; overflow: auto; -webkit-overflow-scrolling: touch; }
+#drawer.show { transform: translateY(0); }
+#drawer h3 { margin: 4px 0 10px; font-family: Georgia, serif; font-weight: normal; color: #f1d27a; font-size: 20px; }
+#drawer .act-h { margin-top: 12px; font-size: 13px; color: #9fc7a8; text-transform: none; }
+#drawer label { display: block; padding: 6px 4px; font-size: 16px; }
+#drawer input[type=checkbox] { transform: scale(1.3); margin-right: 8px; }
+#toast { position: absolute; left: 50%; bottom: 80px; transform: translateX(-50%); background: rgba(0,0,0,.75); color: #f4ecd8;
+  padding: 10px 16px; border-radius: 12px; font-size: 15px; display: none; z-index: 2500; max-width: 80%; text-align: center; }
+#victory { position: fixed; left: 0; top: 0; right: 0; bottom: 0; display: none; z-index: 3000; text-align: center;
+  background: radial-gradient(circle, rgba(241,210,122,.25), rgba(6,22,14,.94) 70%); }
+#victory.show { display: block; }
+#victory h1 { margin: 120px 0 8px; font-family: Georgia, serif; font-size: 48px; font-weight: normal; color: #f1d27a; }
+#victory .stars { font-size: 52px; color: #f1d27a; letter-spacing: 8px; }
+#victory p { font-size: 18px; color: #cfe6d2; }
+#victory .btn { margin-top: 18px; height: 50px; line-height: 48px; font-size: 18px; padding: 0 26px; }
+#status { position: absolute; right: 16px; top: 60px; font-size: 11px; color: #6f8f78; }
+</style>
+</head>
+<body>
+<div id="table">
+  <div id="snow"></div>
+  <div id="act-banner"></div>
+
+  <div id="hud">
+    <div id="actName"><span id="actNum">ACTE 1 / 5</span><span id="actTitle">L'Atelier du Père Noël saccagé</span></div>
+    <div id="clock">60:00</div>
+    <div id="pen">Pénalités : 0</div>
+  </div>
+  <div id="status"></div>
+
+  <div class="stack" id="stackL" style="left:22%;">
+    <div class="layer l3"></div><div class="layer l2"></div><div class="layer l1"></div>
+    <div class="top" id="topL"><div class="face back" style="position:absolute;left:0;top:0;"><div class="snowball">?</div></div></div>
+    <div class="label">Lettres</div>
+  </div>
+  <div class="stack" id="stackR" style="left:78%;">
+    <div class="layer l3"></div><div class="layer l2"></div><div class="layer l1"></div>
+    <div class="top" id="topR"><div class="face back" style="position:absolute;left:0;top:0;"><div class="snowball">#</div></div></div>
+    <div class="label">Chiffres</div>
+  </div>
+
+  <div id="fanL" class="fanRoot"></div>
+  <div id="fanR" class="fanRoot"></div>
+
+  <div id="toast"></div>
+  <div id="btns">
+    <span class="btn go" id="bStart">Démarrer</span>
+    <span class="btn" id="bDrawer">Épreuves</span>
+    <span class="btn" id="bSound">Son : on</span>
+    <span class="btn red" id="bWin">Victoire</span>
+    <span class="btn" id="bReset">Nouvelle partie</span>
+  </div>
+</div>
+
+<div id="drawer">
+  <h3>Épreuves <span id="count"></span></h3>
+  <div id="actsBox"></div>
+  <div id="puzzles"></div>
+  <div style="margin-top:18px;text-align:center"><span class="btn" id="bClose">Fermer</span></div>
+</div>
+
+<div class="overlay" id="reqOverlay">
+  <div class="panel">
+    <h2 id="reqTitle">Demande</h2>
+    <p id="reqCard"></p>
+    <p id="reqText"></p>
+    <div class="row"><span class="btn go" id="reqOk">Compris</span></div>
+  </div>
+</div>
+
+<div class="overlay" id="confirmOverlay">
+  <div class="panel">
+    <h2>Nouvelle partie ?</h2>
+    <p>Toutes les cartes et épreuves seront remises à zéro sur les deux appareils.</p>
+    <div class="row"><span class="btn" id="cNo">Annuler</span> <span class="btn red" id="cYes">Recommencer</span></div>
+  </div>
+</div>
+
+<div id="victory">
+  <h1 id="vTitle">Joyeux Noël !</h1>
+  <div class="stars" id="vStars"></div>
+  <p id="vText"></p>
+  <span class="btn go" id="vAgain">Relancer la magie de Noël</span>
+</div>
+
+<script>
+(function () {
+  "use strict";
+
+  // ---------- Données ----------
+  var ACTS = [
+    null,
+    "L'Atelier du Père Noël saccagé",
+    "Le Crash dans la Forêt Enneigée",
+    "Le Village de Chouville",
+    "La Falaise Glacée",
+    "La Caverne du Grinch",
+    "Victoire"
+  ];
+
+  var PUZZLES = [
+    [1, "Fouille du bureau (2 numéros cachés)"], [1, "Serrure gelée (chalumeau bleu + serrure rouge)"],
+    [1, "Plan d'atelier déchiré (2 morceaux)"], [1, "Machine 1 : chaîne d'emballage (4 leviers)"],
+    [1, "Code 1 : armoire à poudre magique"], [1, "Code 2 (1225) : tableau de bord du traîneau"],
+    [2, "Fouille des débris (3 numéros cachés)"], [2, "Appel aux rennes (empreintes et colliers)"],
+    [2, "Allumettes étanches + lanterne"], [2, "Guirlande LED + radar = carte 35"],
+    [2, "Machine 2 : détecteur de mauvaise humeur"], [2, "Ruban isolant + câble = carte 60 ; Machine 3 fusibles"],
+    [3, "Témoignages des habitants (lettres A à F)"], [3, "Horloge déréglée de Chouville"],
+    [3, "Liste de courses du Grinch"], [3, "Appât pour Max (sucre d'orge + os)"],
+    [3, "Panneau directionnel enseveli"], [3, "Machine 4 : boussole + Code 3 (4820)"],
+    [4, "Pont de corde coupé (grappin + piton)"], [4, "Machine 5 : station météo / fréquence radio"],
+    [4, "Stalactites numérotées"], [4, "Code 4 : porte blindée de la caverne"],
+    [5, "Donner l'appât à Max le chien"], [5, "Labyrinthe de cadeaux volés"],
+    [5, "Dalles piégées (carte lettre H)"], [5, "Machine 6 : cadenas de la hotte"],
+    [5, "Machine 7 : générateur de la cage de glace"], [5, "Machine 8 (carte 88) : mini-piano glacé"]
+  ];
+
+  // Indices tirés des textes des cartes. Les cartes sans texte fourni n'ont pas d'indice inventé.
+  var HINTS = {
+    "12": "Une guirlande LED USB encore chargée. Certains numéros sont cachés : l'application peut aider à les trouver.",
+    "23": "Un radar magique déchargé : carte rouge. Combinez-la avec une carte bleue en additionnant leurs numéros ; si le total correspond à une carte du paquet, révélez-la.",
+    "35": "Défaussez les cartes 23 et 12 : elles ne serviront plus. Le radar fonctionne. Entrez les coordonnées trouvées dans l'application pour localiser le Mont Crumpit.",
+    "H": "Suivez l'ordre des dalles indiqué sur la carte lettre H."
+  };
+
+  var REQ_KIND = { hint: "Indice", code: "Code", machine: "Machine" };
+
+  // ---------- Paquet ----------
+  var REQUIRED = [12, 19, 23, 35, 41, 60, 88];
+  var DISCARDED = { "12": 1, "19": 1, "23": 1, "41": 1 };
+  var deck = { letters: [], numbers: [] };
+
+  function buildDeck() {
+    var pool = [];
+    for (var n = 1; n <= 99; n++) {
+      if (REQUIRED.indexOf(n) < 0) pool.push(n);
+    }
+    // mélange de Fisher-Yates
+    for (var i = pool.length - 1; i > 0; i--) {
+      var j = Math.floor(Math.random() * (i + 1));
+      var t = pool[i]; pool[i] = pool[j]; pool[j] = t;
+    }
+    var nums = REQUIRED.concat(pool.slice(0, 58)).sort(function (a, b) { return a - b; });
+    var letters = "ABCDEFGHIJ".split("");
+    deck.numbers = nums.map(function (v, idx) {
+      return { id: "n" + v, label: String(v), type: "N", trap: idx % 11 === 5,
+               notch: idx % 3 === 0 ? "blue" : (idx % 3 === 1 ? "red" : null) };
+    });
+    deck.letters = letters.map(function (l, idx) {
+      return { id: "l" + l, label: l, type: "L", trap: l === "E", notch: idx % 2 ? "blue" : "red" };
+    });
+  }
+
+  // ---------- Construction DOM ----------
+  var $ = function (id) { return document.getElementById(id); };
+  var fanEls = { L: [], N: [] };
+  var STACK_DX = { L: 0, N: 0 };
+  var cardEls = {};
+
+  function makeFace(card, actNum) {
+    var f = document.createElement("div");
+    f.className = "face front";
+    var sc = document.createElement("div");
+    sc.className = "scene";
+    f.appendChild(sc);
+    if (card.type === "N") {
+      var big = document.createElement("div");
+      big.className = "big";
+      big.textContent = card.label;
+      f.appendChild(big);
+      var hn = document.createElement("div");
+      hn.className = "hidden-num";
+      hn.style.left = (20 + (card.label.length * 7)) + "px";
+      hn.style.top = "130px";
+      hn.textContent = card.label;
+      f.appendChild(hn);
+    }
+    var tree = document.createElement("div"); tree.className = "tree"; sc.appendChild(tree);
+    var pst = document.createElement("div");
+    pst.className = "pastille";
+    pst.textContent = card.label;
+    f.appendChild(pst);
+    if (card.notch) {
+      var nl = document.createElement("div");
+      nl.className = "notch left " + card.notch;
+      f.appendChild(nl);
+      var nr = document.createElement("div");
+      nr.className = "notch right " + card.notch;
+      f.appendChild(nr);
+    }
+    if (DISCARDED[card.label]) {
+      var s = document.createElement("div"); s.className = "strike"; f.appendChild(s);
+    }
+    var cap = document.createElement("div");
+    cap.className = "caption";
+    cap.textContent = card.type === "L" ? "Témoignage" : "Décor de Chouville";
+    f.appendChild(cap);
+    return f;
+  }
+
+  function makeCard(card) {
+    var el = document.createElement("div");
+    el.className = "card act" + state.act;
+    var inner = document.createElement("div");
+    inner.className = "inner";
+    var back = document.createElement("div");
+    back.className = "face back";
+    var sb = document.createElement("div");
+    sb.className = "snowball";
+    sb.textContent = card.label;
+    back.appendChild(sb);
+    inner.appendChild(back);
+    inner.appendChild(makeFace(card, state.act));
+    el.appendChild(inner);
+    el.setAttribute("data-id", card.id);
+    el.addEventListener("click", function (e) {
+      e.stopPropagation();
+      onCardTap(card, el);
+    });
+    cardEls[card.id] = el;
+    return el;
+  }
+
+  function buildFans() {
+    fanEls.L = []; fanEls.N = [];
+    cardEls = {};
+    $("fanL").innerHTML = ""; $("fanR").innerHTML = "";
+    deck.letters.forEach(function (c) { var el = makeCard(c); $("fanL").appendChild(el); fanEls.L.push(el); });
+    deck.numbers.forEach(function (c) { var el = makeCard(c); $("fanR").appendChild(el); fanEls.N.push(el); });
+  }
+
+  // ---------- Disposition ----------
+  var fanOpen = null; // "L" | "N" | null
+  var W = 0, H = 0, ANCHOR = { x: 0, y: 0 };
+
+  function layout() {
+    W = window.innerWidth; H = window.innerHeight;
+    ANCHOR = { x: W / 2, y: H * 0.9 };
+    var R = H * 0.6;
+    positionFan("L", R * 0.85, 120);
+    positionFan("N", R, 150);
+    applyStacked();
+  }
+
+  function positionFan(kind, radius, spanDeg) {
+    var list = kind === "L" ? fanEls.L : fanEls.N;
+    var root = kind === "L" ? $("fanL") : $("fanR");
+    root.style.left = ANCHOR.x + "px";
+    root.style.top = ANCHOR.y + "px";
+    var n = list.length;
+    var step = n > 1 ? spanDeg / (n - 1) : 0;
+    var stackX = (kind === "L" ? 0.22 : 0.78) * W;
+    var stackY = H * 0.45;
+    list.forEach(function (el, i) {
+      var a = -spanDeg / 2 + step * i;
+      el.setAttribute("data-angle", a);
+      el.setAttribute("data-radius", radius);
+      el.setAttribute("data-dx", stackX - ANCHOR.x);
+      el.setAttribute("data-dy", stackY - ANCHOR.y);
+      el.style.zIndex = i + 1;
+    });
+    applyCardTransforms(kind);
+  }
+
+  function applyCardTransforms(kind) {
+    var list = kind === "L" ? fanEls.L : fanEls.N;
+    list.forEach(function (el) {
+      var t;
+      var dx = parseFloat(el.getAttribute("data-dx"));
+      var dy = parseFloat(el.getAttribute("data-dy"));
+      if (fanOpen === kind) {
+        var a = parseFloat(el.getAttribute("data-angle"));
+        var r = parseFloat(el.getAttribute("data-radius"));
+        t = "rotate(" + a + "deg) translate(0px, " + (-r) + "px)";
+      } else {
+        t = "rotate(0deg) translate(" + dx + "px, " + dy + "px)";
+      }
+      el.style.webkitTransform = t;
+      el.style.transform = t;
+    });
+  }
+
+  function applyStacked() {
+    // Par défaut les deux paquets sont au repos : les cartes sont cachées dans les piles
+    ["L", "N"].forEach(function (k) { applyCardTransforms(k); });
+    $("stackL").className = "stack" + (fanOpen === "L" ? " hidden" : "") + (fanOpen === "N" ? "" : "");
+    $("stackR").className = "stack" + (fanOpen === "N" ? " hidden" : "");
+    // le paquet non choisi glisse hors champ
+    if (fanOpen === "L") $("stackR").style.webkitTransform = $("stackR").style.transform = "translateX(60vw)";
+    else if (fanOpen === "N") $("stackL").style.webkitTransform = $("stackL").style.transform = "translateX(-60vw)";
+    else {
+      $("stackL").style.webkitTransform = $("stackL").style.transform = "translateX(0)";
+      $("stackR").style.webkitTransform = $("stackR").style.transform = "translateX(0)";
+    }
+  }
+
+  function toggleFan(kind) {
+    fanOpen = fanOpen === kind ? null : kind;
+    if (fanOpen) {
+      var tapped = $("stack" + kind);
+      tapped.className = "stack hidden";
+    }
+    // paquet de chiffres/lettres sélectionné : on laisse le paquet visible puis masqué
+    $("stackL").className = fanOpen === "L" ? "stack hidden" : "stack";
+    $("stackR").className = fanOpen === "N" ? "stack hidden" : "stack";
+    if (fanOpen === "L") { $("stackR").style.webkitTransform = $("stackR").style.transform = "translateX(60vw)"; }
+    else if (fanOpen === "N") { $("stackL").style.webkitTransform = $("stackL").style.transform = "translateX(-60vw)"; }
+    else { $("stackL").style.webkitTransform = $("stackL").style.transform = "translateX(0)"; $("stackR").style.webkitTransform = $("stackR").style.transform = "translateX(0)"; }
+    applyCardTransforms("L");
+    applyCardTransforms("N");
+    $("fanL").style.display = "block";
+    $("fanR").style.display = "block";
+  }
+
+  // ---------- Interaction cartes ----------
+  var revealed = {};
+
+  function onCardTap(card, el) {
+    var isUp = el.className.indexOf(" up") >= 0;
+    if (isUp) {
+      el.className = el.className.replace(" up", "");
+      post({ type: "hide", card: card.label });
+    } else {
+      el.className += " up";
+      Sound.blip(card.type === "N" ? 520 : 660);
+      post({ type: "reveal", card: card.label });
+    }
+  }
+
+  function syncReveal(list) {
+    var set = {};
+    list.forEach(function (c) { set[c] = 1; });
+    Object.keys(cardEls).forEach(function (id) {
+      var el = cardEls[id];
+      var label = id.charAt(1);
+      var up = !!set[label];
+      var has = el.className.indexOf(" up") >= 0;
+      if (up && !has) el.className += " up";
+      if (!up && has) el.className = el.className.replace(" up", "");
+    });
+  }
+
+  // ---------- Réseau ----------
+  var S = null, localAt = 0, lastVersion = -1, lastReq = 0, offline = false;
+
+  function post(body) {
+    var x = new XMLHttpRequest();
+    x.open("POST", "/api/action", true);
+    x.setRequestHeader("Content-Type", "application/json");
+    x.onload = function () { try { apply(JSON.parse(x.responseText).state); } catch (e) {} };
+    x.onerror = function () { setStatus("Serveur injoignable"); };
+    x.send(JSON.stringify(body));
+  }
+
+  function poll() {
+    var x = new XMLHttpRequest();
+    x.open("GET", "/api/state?t=" + Date.now(), true);
+    x.onload = function () {
+      offline = false; setStatus("");
+      try { apply(JSON.parse(x.responseText)); } catch (e) {}
+    };
+    x.onerror = function () { setStatus("Serveur injoignable"); };
+    x.send();
+  }
+
+  function setStatus(t) { $("status").textContent = t; }
+
+  function apply(s) {
+    if (!s) return;
+    var fresh = lastVersion < 0 || s.version < lastVersion ? false : true;
+    S = s; localAt = Date.now();
+    if (s.act !== (window.__act || 0)) {
+      window.__act = s.act;
+      setAct(s.act);
+    }
+    lastVersion = s.version;
+    $("pen").textContent = "Pénalités : " + s.penalties;
+    syncReveal(s.revealed);
+    renderDrawer(s.solved);
+    // nouvelles demandes (lettres ou pastilles de Code/Indice venant de l'iPhone)
+    s.requests.forEach(function (r) {
+      if (r.id > lastReq) { lastReq = r.id; showRequest(r); }
+    });
+    if (s.result === "win") showVictory(s);
+    else if (s.result === "lose") showVictory(s);
+    else { $("victory").className = ""; }
+    $("bStart").textContent = s.running ? "Pause" : "Démarrer";
+    $("bStart").className = "btn " + (s.running ? "" : "go");
+    $("btns").style.visibility = "visible";
+    fresh = fresh;
+  }
+
+  function fmt(sec) {
+    sec = Math.max(0, Math.ceil(sec));
+    var m = Math.floor(sec / 60), r = sec % 60;
+    return (m < 10 ? "0" : "") + m + ":" + (r < 10 ? "0" : "") + r;
+  }
+
+  function tick() {
+    if (!S) return;
+    var rem = S.remaining;
+    if (S.running) rem -= (Date.now() - localAt) / 1000;
+    var c = $("clock");
+    c.textContent = fmt(rem);
+    c.className = rem < 300 ? "low" : "";
+  }
+
+  // ---------- Actes ----------
+  function setAct(n) {
+    document.body.className = "";
+    $("actNum").textContent = "ACTE " + Math.min(n, 5) + " / 5";
+    $("actTitle").textContent = ACTS[n] || "";
+    $("act-banner").textContent = n <= 5 ? ACTS[n] : "";
+    var cls = "act" + n;
+    Object.keys(cardEls).forEach(function (id) {
+      var el = cardEls[id];
+      el.className = el.className.replace(/act\d/, cls);
+    });
+    Sound.ambience(n);
+    renderActButtons(n);
+  }
+
+  function renderActButtons(cur) {
+    var h = "";
+    for (var i = 1; i <= 6; i++) {
+      h += '<span class="btn' + (i === cur ? " on" : "") + '" data-act="' + i + '">' + (i === 6 ? "Victoire" : "Acte " + i) + "</span> ";
+    }
+    $("actsBox").innerHTML = h;
+  }
+
+  $("actsBox").addEventListener("click", function (e) {
+    var t = e.target;
+    if (t.getAttribute && t.getAttribute("data-act")) post({ type: "act", n: parseInt(t.getAttribute("data-act"), 10) });
+  });
+
+  // ---------- Épreuves ----------
+  function renderDrawer(solved) {
+    var done = 0, h = "", lastAct = 0;
+    PUZZLES.forEach(function (p, i) {
+      var id = "p" + (i + 1);
+      var ok = solved.indexOf(id) >= 0;
+      if (ok) done++;
+      if (p[0] !== lastAct) { h += '<div class="act-h">Acte ' + p[0] + " - " + ACTS[p[0]] + "</div>"; lastAct = p[0]; }
+      h += '<label><input type="checkbox" disabled data-id="' + id + '"' + (ok ? " checked" : "") + "> " + (i + 1) + ". " + p[1] + "</label>";
+    });
+    $("count").textContent = done + " / " + PUZZLES.length;
+    if (!$("puzzles").getAttribute("data-built") || $("puzzles").getAttribute("data-built") !== String(done) + h.length) {
+      $("puzzles").innerHTML = h;
+      $("puzzles").setAttribute("data-built", String(done) + h.length);
+    }
+  }
+
+
+  // ---------- Demandes de l'iPhone ----------
+  function showRequest(r) {
+    Sound.blip(880);
+    $("reqTitle").textContent = (REQ_KIND[r.kind] || "Demande") + " - carte " + r.card;
+    $("reqCard").textContent = "Carte demandée : " + r.card;
+    var txt = HINTS[r.card] || ("Regardez de nouveau le décor de la carte " + r.card + ". La réponse est dans les détails.");
+    $("reqText").textContent = r.kind === "hint" ? txt : (r.kind === "code"
+      ? "Saisissez la réponse du code sur l'application iPhone." : "Machine à manipuler : suivez les instructions de la fiche.");
+    $("reqOverlay").className = "overlay show";
+    $("reqOk").setAttribute("data-rid", r.id);
+  }
+
+  $("reqOk").addEventListener("click", function () {
+    var rid = parseInt($("reqOk").getAttribute("data-rid"), 10);
+    $("reqOverlay").className = "overlay";
+    post({ type: "dismiss", id: rid });
+  });
+
+  // ---------- Victoire ----------
+  function showVictory(s) {
+    var win = s.result === "win";
+    $("vTitle").textContent = win ? "Le Grinch est vaincu !" : "La magie s'envole...";
+    var st = "";
+    for (var i = 0; i < 3; i++) st += i < s.stars ? "\u2605" : "\u2606";
+    $("vStars").textContent = win ? st : "";
+    $("vText").textContent = win
+      ? "Temps restant : " + fmt(s.remaining) + " - pénalités : " + s.penalties
+      : "Le temps est écoulé. Tentez à nouveau votre chance !";
+    $("victory").className = "show";
+    if (win) Sound.jingle();
+  }
+
+  $("vAgain").addEventListener("click", function () {
+    post({ type: "reset" });
+    $("victory").className = "";
+    window.open("https://music.apple.com/fr/playlist/la-playlist-du-p%C3%A8re-no%C3%ABl/pl.645d114f766340daac4750ba69adc461", "_blank");
+  });
+
+  // ---------- Boutons ----------
+  $("bStart").addEventListener("click", function () {
+    Sound.unlock();
+    post({ type: S && S.running ? "pause" : "start" });
+  });
+  $("bDrawer").addEventListener("click", function () { Sound.unlock(); $("drawer").className = "show"; });
+  $("bClose").addEventListener("click", function () { $("drawer").className = ""; });
+  $("bSound").addEventListener("click", function () {
+    Sound.unlock();
+    Sound.toggle();
+    $("bSound").textContent = "Son : " + (Sound.on ? "on" : "off");
+  });
+  $("bWin").addEventListener("click", function () { post({ type: "win" }); });
+  $("bReset").addEventListener("click", function () { $("confirmOverlay").className = "overlay show"; });
+  $("cNo").addEventListener("click", function () { $("confirmOverlay").className = "overlay"; });
+  $("cYes").addEventListener("click", function () {
+    $("confirmOverlay").className = "overlay";
+    post({ type: "reset" });
+    fanOpen = null;
+    applyStacked();
+  });
+
+  $("stackL").addEventListener("click", function () { Sound.unlock(); toggleFan("L"); });
+  $("stackR").addEventListener("click", function () { Sound.unlock(); toggleFan("N"); });
+  $("table").addEventListener("click", function (e) {
+    // toucher le fond referme l'éventail
+    if (e.target.id === "table" || e.target.id === "snow") {
+      if (fanOpen) toggleFan(fanOpen);
+    }
+  });
+
+  window.addEventListener("resize", layout);
+
+  // ---------- Son (Web Audio, compatible iOS 12) ----------
+  var Sound = {
+    ctx: null, on: true, master: null, nodes: [], timer: null,
+    unlock: function () {
+      if (!this.ctx) {
+        var AC = window.AudioContext || window.webkitAudioContext;
+        if (!AC) return;
+        this.ctx = new AC();
+        this.master = this.ctx.createGain();
+        this.master.gain.value = 0.5;
+        this.master.connect(this.ctx.destination);
+      }
+      if (this.ctx.state === "suspended") this.ctx.resume();
+    },
+    toggle: function () {
+      this.on = !this.on;
+      if (this.master) this.master.gain.value = this.on ? 0.5 : 0;
+    },
+    stopAmbience: function () {
+      if (this.timer) { clearInterval(this.timer); this.timer = null; }
+      this.nodes.forEach(function (n) { try { n.stop(); } catch (e) {} });
+      this.nodes = [];
+    },
+    tone: function (freq, dur, type, vol, when) {
+      if (!this.ctx) return;
+      var t = this.ctx.currentTime + (when || 0);
+      var o = this.ctx.createOscillator(), g = this.ctx.createGain();
+      o.type = type || "sine"; o.frequency.value = freq;
+      g.gain.setValueAtTime(vol || 0.15, t);
+      g.gain.exponentialRampToValueAtTime(0.001, t + dur);
+      o.connect(g); g.connect(this.master);
+      o.start(t); o.stop(t + dur + 0.05);
+    },
+    noise: function (dur, freq, vol) {
+      if (!this.ctx) return;
+      var len = Math.floor(this.ctx.sampleRate * dur);
+      var buf = this.ctx.createBuffer(1, len, this.ctx.sampleRate);
+      var d = buf.getChannelData(0);
+      for (var i = 0; i < len; i++) d[i] = (Math.random() * 2 - 1) * (1 - i / len);
+      var src = this.ctx.createBufferSource(), f = this.ctx.createBiquadFilter(), g = this.ctx.createGain();
+      src.buffer = buf; f.type = "lowpass"; f.frequency.value = freq; g.gain.value = vol;
+      src.connect(f); f.connect(g); g.connect(this.master); src.start();
+    },
+    blip: function (f) { this.tone(f, 0.12, "triangle", 0.12); },
+    swoosh: function () { this.noise(0.35, 1800, 0.25); },
+    jingle: function () {
+      var seq = [523, 659, 784, 1047, 784, 1047];
+      var self = this;
+      seq.forEach(function (f, i) { self.tone(f, 0.5, "triangle", 0.2, i * 0.18); });
+    },
+    penalty: function () { this.tone(110, 0.6, "sawtooth", 0.12); },
+    ambience: function (act) {
+      if (!this.ctx) return;
+      this.stopAmbience();
+      var cfg = [null,
+        { base: 98, scale: [0, 2, 4, 7, 9], wind: 0, drip: 0 },
+        { base: 110, scale: [0, 3, 5, 7, 10], wind: 0.5, drip: 0 },
+        { base: 130.8, scale: [0, 2, 3, 7, 8], wind: 0, drip: 0 },
+        { base: 87.3, scale: [0, 2, 4, 7, 9], wind: 0.7, drip: 0 },
+        { base: 73.4, scale: [0, 1, 5, 6, 10], wind: 0.2, drip: 1 },
+        { base: 261.6, scale: [0, 4, 7, 9, 12], wind: 0, drip: 0 }][act];
+      if (!cfg) return;
+      var self = this;
+      var drone = this.ctx.createOscillator(), dg = this.ctx.createGain();
+      drone.type = "sine"; drone.frequency.value = cfg.base; dg.gain.value = 0.05;
+      drone.connect(dg); dg.connect(this.master); drone.start(); this.nodes.push(drone);
+      if (cfg.wind) {
+        this.noise(0.01, 500, 0);
+        var ns = this.ctx.createBufferSource();
+        var len = this.ctx.sampleRate * 2, b = this.ctx.createBuffer(1, len, this.ctx.sampleRate), d = b.getChannelData(0);
+        for (var i = 0; i < len; i++) d[i] = Math.random() * 2 - 1;
+        ns.buffer = b; ns.loop = true;
+        var lp = this.ctx.createBiquadFilter(), ng = this.ctx.createGain();
+        lp.type = "lowpass"; lp.frequency.value = 420; ng.gain.value = 0.03 * cfg.wind;
+        ns.connect(lp); lp.connect(ng); ng.connect(this.master); ns.start(); this.nodes.push(ns);
+      }
+      this.timer = setInterval(function () {
+        var f = cfg.base * 2 * Math.pow(2, cfg.scale[Math.floor(Math.random() * cfg.scale.length)] / 12);
+        if (cfg.drip && Math.random() < 0.6) self.tone(2000 + Math.random() * 1200, 0.08, "sine", 0.05);
+        else if (Math.random() < 0.5) self.tone(f, 2.2, "sine", 0.04);
+      }, 2600);
+    }
+  };
+  window.__Sound = Sound;
+
+  // ---------- Démarrage ----------
+  buildDeck();
+  buildFans();
+  layout();
+  setAct(1);
+  renderDrawer([]);
+  document.body.addEventListener("touchstart", function () { Sound.unlock(); }, false);
+  setInterval(tick, 250);
+  poll();
+  setInterval(poll, 1000);
+})();
+</script>
+</body>
+</html>

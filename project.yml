@@ -1,0 +1,31 @@
+name: UnlockNoel
+options:
+  bundleIdPrefix: fr.escapenoel
+  deploymentTarget:
+    iOS: "12.0"
+targets:
+  UnlockNoel:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - index.html
+    resources:
+      - path: Sources/index.html
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Unlock Noël
+        CFBundleShortVersionString: "1.0"
+        CFBundleVersion: "1"
+        UILaunchStoryboardName: ""
+        UIRequiresFullScreen: true
+        UISupportedInterfaceOrientations: [UIInterfaceOrientationPortrait]
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        NSLocalNetworkUsageDescription: "Connexion au serveur de jeu sur le Wi-Fi local."
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: fr.escapenoel.unlocknoel
+        GENERATE_INFOPLIST_FILE: NO
